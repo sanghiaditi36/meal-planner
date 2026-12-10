@@ -1,0 +1,206 @@
+[
+  {
+    "updatedAt": "2026-12-08T05:44:11.897Z",
+    "createdAt": "2026-12-08T05:44:11.897Z",
+    "id": "swiggySearch1",
+    "name": "Swiggy short search",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "query"
+              },
+              {
+                "name": "addressId"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "Init",
+        "name": "Init",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://mcp.swiggy.com/im",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "mcpOAuth2Api",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Accept",
+                "value": "application/json, text/event-stream"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"initialize\", \"params\": {\"protocolVersion\": \"2025-03-26\", \"capabilities\": {}, \"clientInfo\": {\"name\": \"n8n\", \"version\": \"1\"}}}",
+          "options": {
+            "response": {
+              "response": {
+                "fullResponse": true,
+                "responseFormat": "text"
+              }
+            }
+          }
+        },
+        "credentials": {
+          "mcpOAuth2Api": {
+            "id": "g9MZ3pHI23eh4C9Q",
+            "name": "Unnamed credential 3"
+          }
+        }
+      },
+      {
+        "id": "Search",
+        "name": "Search",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          440,
+          0
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://mcp.swiggy.com/im",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "mcpOAuth2Api",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "name": "mcp-session-id",
+                "value": "={{ $('Init').first().json.headers['mcp-session-id'] || '' }}"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'search_products',arguments:{addressId:$('Input').first().json.addressId,query:$('Input').first().json.query } } }) }}",
+          "options": {
+            "response": {
+              "response": {
+                "fullResponse": true,
+                "responseFormat": "text"
+              }
+            }
+          }
+        },
+        "credentials": {
+          "mcpOAuth2Api": {
+            "id": "g9MZ3pHI23eh4C9Q",
+            "name": "Unnamed credential 3"
+          }
+        }
+      },
+      {
+        "id": "trim",
+        "name": "Shorten results",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          660,
+          0
+        ],
+        "parameters": {
+          "jsCode": "const body = $input.first().json.data;\nconst line = body.split('\\n').find(l => l.startsWith('data:'));\nconst msg = JSON.parse(line ? line.slice(5) : body);\nif (msg.error || msg.result?.isError) throw new Error('Swiggy search failed: ' + JSON.stringify(msg.error || msg.result.content).slice(0, 300));\nlet data = msg.result.structuredContent;\nif (!data?.products) {\n  for (const c of msg.result.content || []) {\n    try { const j = JSON.parse(c.text); if (j.products) { data = j; break; } } catch {}\n  }\n}\nif (!data?.products) throw new Error('Swiggy search returned no product list');\nconst products = [];\nfor (const p of data.products) {\n  const sizes = (p.variations || []).filter(v => v.isInStockAndAvailable).map(v => ({\n    size: v.quantityDescription, price: v.price?.offerPrice, unitPrice: v.price?.unitLevelPrice,\n    maxQuantity: v.maxQuantity, spinId: v.spinId, skuId: v.skuId,\n  }));\n  if (sizes.length) products.push({ name: p.displayName, brand: p.brand, promoted: !!p.isPromoted, sizes });\n  if (products.length === 10) break;\n}\nconst soldOut = data.products\n  .filter(p => !(p.variations || []).some(v => v.isInStockAndAvailable))\n  .slice(0, 10).map(p => p.displayName);\nreturn [{ json: { response: JSON.stringify({ query: data.query, products, soldOut }) } }];"
+        }
+      }
+    ],
+    "connections": {
+      "Input": {
+        "main": [
+          [
+            {
+              "node": "Init",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Init": {
+        "main": [
+          [
+            {
+              "node": "Search",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Search": {
+        "main": [
+          [
+            {
+              "node": "Shorten results",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {},
+    "staticData": null,
+    "meta": null,
+    "nodeGroups": [],
+    "pinData": null,
+    "versionId": "16a15d56-ce7e-4574-8e9f-02b9088d5aef",
+    "activeVersionId": "16a15d56-ce7e-4574-8e9f-02b9088d5aef",
+    "versionCounter": 2,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-08T05:44:11.898Z",
+        "createdAt": "2026-12-08T05:44:11.898Z",
+        "role": "workflow:owner",
+        "workflowId": "swiggySearch1",
+        "projectId": "quF5KqsB0JuhHW72",
+        "project": {
+          "updatedAt": "2026-12-07T08:23:11.327Z",
+          "createdAt": "2026-12-07T08:21:04.059Z",
+          "id": "quF5KqsB0JuhHW72",
+          "name": "Aditi Sanghi <sanghiaditi36@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "d051c9c7-2b41-499b-ae03-09daf0c2bdf9"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "Version 9c589955",
+      "description": ""
+    }
+  }
+]

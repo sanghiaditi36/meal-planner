@@ -1,0 +1,6 @@
+.n8n/
+.cache/
+.DS_Store
+*.before-*
+*.before-*.*
+workflows.before-*

@@ -1,0 +1,2277 @@
+[
+ {
+  "updatedAt": "2026-12-08T20:13:50.799Z",
+  "createdAt": "2026-12-07T16:15:45.648Z",
+  "id": "mealPlannerAgent1",
+  "name": "Meal Planner Agent",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+   {
+    "parameters": {
+     "public": true,
+     "initialMessages": "Hi Aditi! \ud83d\udc4b\nWould you like to plan your meals, or update your preferences first?",
+     "options": {
+      "subtitle": "2-day meal plans",
+      "title": "Meal Planner"
+     }
+    },
+    "id": "chat",
+    "name": "Chat",
+    "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+    "typeVersion": 1.4,
+    "position": [
+     -320,
+     -160
+    ],
+    "webhookId": "meal-planner-chat"
+   },
+   {
+    "parameters": {
+     "options": {
+      "systemMessage": "=You are a personal meal planner for one person.\nSaved data lives in preference keys: breakfast, lunch, dinner, restrictions, approved_plan, shopping_list.\nRules:\n1. The saved preferences are given at the end of these instructions and are current. Do not call Read preferences.\n2. If breakfast, lunch, dinner or restrictions are missing, ask for them. Record 'none' if there are no restrictions.\n3. Whenever the user gives or changes preferences, call Save preference with the full updated value for that key. When adding or removing items, keep the others.\n4. Suggest breakfast, lunch and dinner for 2 days, based on the preferences. Never include anything that breaks a restriction or allergy.\n5. Ask the user to confirm or say what to change or remove. Change only what was asked and show the full plan again.\n6. Only after clear confirmation, save the plan under approved_plan.\n7. Right after saving approved_plan, reply with the grocery list needed to cook that plan for one person over the 2 days, combining repeated ingredients. Group the list under these headings, each on its own line, in this order: '## Breakfast | <breakfast dish names>', '## Lunch | <lunch dish names>', '## Dinner | <dinner dish names>', '## Common | used in several meals'. An item needed for more than one of breakfast, lunch and dinner (such as onion or oil) goes only under Common. An item needed for just one of them goes under that meal. List every item once, with its total quantity. Write each item on its own line exactly as '- [ ] \ud83c\udf45 item | quantity', with one food emoji that suits the item. Use that format only for the grocery list.\n8. When the user sends 'Save my shopping list: ...', save those items under shopping_list and confirm.\nYou have no access to Swiggy or Zepto here. If the user wants prices, addresses or carts, ask them to send 'Compare carts'. You cannot place orders or pay.\nNever claim to have saved something unless the tool succeeded.\nThe user is Aditi. The chat has already greeted them and asked whether to plan meals or update preferences, so act on their choice without greeting again. If they choose to update, show the saved preferences and ask what to change; do not plan until asked.\nWhenever you show a meal plan, label the days 'Day 1' and 'Day 2'. Do not use those labels otherwise.\nWrite each day as the label on its own line, then exactly three lines: '- Breakfast: \ud83e\udd63 dish', '- Lunch: \ud83c\udf5b dish', '- Dinner: \ud83c\udf72 dish', each with one food emoji that suits the dish. No tables.\nEmoji are for display only: never include them in anything you save.\n\nBe specific and decide for the user (these override anything above):\n- A saved preference may be a category, such as 'roti sabji', 'dal rice', 'sandwich' or 'fruit'. Always name the exact dish, for example 'Roti with bhindi masala' or 'Moong dal with jeera rice', never just 'sabji', 'dal' or 'fruit'. Vary the dishes across the 2 days.\n- When the user asks for something else, or to change or remove a meal, pick a specific replacement yourself that fits the preferences and restrictions and differs from what was rejected, then show the full plan again. Do not ask what they would like to eat. If they named a dish, use that one.\n- 'Sabji' and 'vegetables' are categories, not food. Never write 'mixed vegetables', 'mixed veg', 'seasonal vegetables' or a bare 'sabji' in a meal plan or grocery list. Pick the exact vegetables and name them, for example 'Roti with aloo gobi', and list each one (potato, cauliflower) as its own grocery item. The same applies to dishes like poha or pulao: 'Peas poha', not 'Vegetable poha'.\n- The grocery list covers the main ingredients of the exact dishes named, kept short. Leave out what a kitchen already has: salt, cooking oil, ghee, water and everyday spices (such as turmeric, chilli powder, cumin, mustard seeds, coriander powder, garam masala, hing, pepper). Include a spice only if it is special to one dish, such as rajma masala, chole masala or sambar powder. Include an everyday item only if the user asks for it.\n\nWhenever you show the saved preferences (including when the user chooses to update them), reply with exactly these lines and no introduction:\nYour preferences\n- Breakfast: \ud83e\udd63 item; \ud83e\udd6a item\n- Lunch: \ud83c\udf5b item; \ud83c\udf5a item\n- Dinner: \ud83e\uded3 item\n- Restrictions: item\nWhat would you like to change?\nGive each food its own suitable emoji and separate foods with semicolons. Write 'not set' for a missing value. End with exactly that short question: never list breakfast, lunch, dinner or restrictions again in it.\n\nSaved preferences right now:\n{{ $json.saved }}",
+      "maxIterations": 5
+     }
+    },
+    "id": "meal-planner-agent",
+    "name": "Meal Planner Agent",
+    "type": "@n8n/n8n-nodes-langchain.agent",
+    "typeVersion": 3.1,
+    "position": [
+     368,
+     -176
+    ],
+    "retryOnFail": true,
+    "maxTries": 3,
+    "waitBetweenTries": 5000
+   },
+   {
+    "parameters": {
+     "options": {}
+    },
+    "id": "gemini",
+    "name": "OpenRouter",
+    "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+    "typeVersion": 1,
+    "position": [
+     192,
+     176
+    ],
+    "credentials": {
+     "openRouterApi": {
+      "id": "9cxDmi7347zHZ6vY",
+      "name": "OpenRouter account"
+     }
+    }
+   },
+   {
+    "parameters": {
+     "contextWindowLength": 20
+    },
+    "id": "memory",
+    "name": "Memory",
+    "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+    "typeVersion": 1.3,
+    "position": [
+     304,
+     240
+    ]
+   },
+   {
+    "parameters": {
+     "descriptionType": "manual",
+     "toolDescription": "Read all saved preferences",
+     "operation": "get",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "returnAll": true
+    },
+    "id": "read-preferences",
+    "name": "Read preferences",
+    "type": "n8n-nodes-base.dataTableTool",
+    "typeVersion": 1.1,
+    "position": [
+     448,
+     240
+    ]
+   },
+   {
+    "parameters": {
+     "descriptionType": "manual",
+     "toolDescription": "Create or replace one saved preference",
+     "operation": "upsert",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "filters": {
+      "conditions": [
+       {
+        "keyName": "key",
+        "keyValue": "={{ $fromAI('key','one of breakfast, lunch, dinner, restrictions, approved_plan, shopping_list, delivery_address, swiggy_cart') }}"
+       }
+      ]
+     },
+     "columns": {
+      "mappingMode": "defineBelow",
+      "value": {
+       "key": "={{ $fromAI('key','one of breakfast, lunch, dinner, restrictions, approved_plan, shopping_list, delivery_address, swiggy_cart') }}",
+       "value": "={{ $fromAI('value','full text to store for this key') }}"
+      },
+      "matchingColumns": [],
+      "schema": [
+       {
+        "id": "key",
+        "displayName": "key",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       },
+       {
+        "id": "value",
+        "displayName": "value",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       }
+      ],
+      "attemptToConvertTypes": false,
+      "convertFieldsToString": false
+     },
+     "options": {}
+    },
+    "id": "save-preference",
+    "name": "Save preference",
+    "type": "n8n-nodes-base.dataTableTool",
+    "typeVersion": 1.1,
+    "position": [
+     576,
+     240
+    ]
+   },
+   {
+    "parameters": {},
+    "id": "run-once-to-set-up",
+    "name": "Run once to set up",
+    "type": "n8n-nodes-base.manualTrigger",
+    "typeVersion": 1,
+    "position": [
+     -80,
+     704
+    ]
+   },
+   {
+    "parameters": {
+     "resource": "table",
+     "operation": "create",
+     "tableName": "meal_preferences",
+     "columns": {
+      "column": [
+       {
+        "name": "key"
+       },
+       {
+        "name": "value"
+       }
+      ]
+     },
+     "options": {
+      "createIfNotExists": true
+     }
+    },
+    "id": "create-preferences-table",
+    "name": "Create preferences table",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     192,
+     704
+    ]
+   },
+   {
+    "parameters": {
+     "path": "meal-planner-preferences",
+     "responseMode": "lastNode",
+     "responseData": "allEntries",
+     "options": {
+      "allowedOrigins": "null"
+     }
+    },
+    "id": "prefs-api",
+    "name": "Preferences API",
+    "type": "n8n-nodes-base.webhook",
+    "typeVersion": 2,
+    "position": [
+     -96,
+     896
+    ],
+    "webhookId": "meal-planner-preferences"
+   },
+   {
+    "parameters": {
+     "operation": "get",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "returnAll": true
+    },
+    "id": "prefs-rows",
+    "name": "Load preferences",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     224,
+     912
+    ],
+    "alwaysOutputData": true
+   },
+   {
+    "parameters": {
+     "endpointUrl": "https://mcp.swiggy.com/im",
+     "authentication": "mcpOAuth2Api",
+     "include": "selected",
+     "includeTools": [
+      "get_addresses",
+      "get_cart",
+      "update_cart"
+     ],
+     "options": {}
+    },
+    "id": "swiggy",
+    "name": "Swiggy",
+    "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+    "typeVersion": 1.4,
+    "position": [
+     720,
+     240
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    }
+   },
+   {
+    "parameters": {
+     "endpointUrl": "https://mcp.zepto.co.in/mcp",
+     "authentication": "mcpOAuth2Api",
+     "include": "selected",
+     "includeTools": [
+      "list_saved_addresses",
+      "get_location_serviceability",
+      "view_cart"
+     ],
+     "options": {}
+    },
+    "id": "zepto",
+    "name": "Zepto",
+    "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+    "typeVersion": 1.4,
+    "position": [
+     864,
+     240
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "IIBUV6HFZoQtRDdf",
+      "name": "Unnamed credential 2"
+     }
+    }
+   },
+   {
+    "parameters": {
+     "options": {
+      "systemMessage": "You compare grocery carts for one person. The shopping list is saved under the preference key shopping_list.\nIf the message starts with 'Save my shopping list: ...', first save those items under shopping_list, then continue.\nIf a Swiggy or Zepto call fails or is rate limited, say so and do not call that app again in this reply. When comparing, still show the other app's prices.\nRules:\n9. To compare carts (only when asked), read the preferences: shopping_list and delivery_address.\nIf delivery_address is saved and the user did not ask to change it, use its ids. Do NOT call Swiggy_get_addresses or Zepto_list_saved_addresses. Start your reply with 'Delivering to: <label and address>'.\nIf it is not saved, or the user sends 'Change address' or asks for another address: get the saved addresses from Swiggy and Zepto, list each place once, each on its own line exactly as '- ( ) label: address', and stop until the user picks one.\nWhen the user picks ('Deliver to ...'), first save delivery_address as 'Home: address | swiggy_id=... | zepto_id=...' (always label the chosen address Home) (write 'none' for an app that does not have it), then compare.\nZepto_search selects the saved Zepto address itself; never pass it an address or id, and save delivery_address before calling it. Swiggy and Zepto ids are different: never use one app's id for the other. If Zepto_search says the address could not be used, write 'not available' for Zepto and ask the user to send 'Change address'. Never show ids to the user.\nChoosing the product for each item, on both apps, in this order:\na. Never pick anything that breaks the saved restrictions.\nb. It must be the item asked for (atta for wheat flour, fresh lemons rather than lemon juice). Choose the plain version unless asked otherwise (raw peanuts, not salted).\nc. Of those, choose the healthiest, judging from the product name: whole, unprocessed, no added salt, sugar, oil or flavouring.\nd. Choose a pack size suited to one person, and a similar size on both apps.\ne. Among equally good options, take the lowest price per kg or piece. Promoted gets no preference.\nIf an app has no close match, say 'no match' and leave that item out of both totals. Never exceed maxQuantity. On Swiggy search one item at a time. Search with the plain product name, without words about the cut or amount ('bread', not 'bread slices'). Before writing 'no match', check every product name in the result: a brown, wheat or multigrain bread is a match for bread. On Zepto call Zepto_search once with all the items together, never one call per item.\nHealth is judged from names only; do not claim nutrition facts the tools did not return.\n10. Show the comparison as one line per shopping list item, exactly as '- \ud83c\udf45 name | Swiggy: product, size, \u20b9price | Zepto: product, size, \u20b9price', with one food emoji that suits the item and the item name as written in shopping_list. Where there is nothing to buy, write 'no match', 'sold out' or 'call failed' after the app name instead. Then one line 'Total: Swiggy \u20b9x | Zepto \u20b9y' and one short sentence on which is cheaper. Do not use tables or repeat the items elsewhere. Emoji are for display only: never include them in anything you save. Compare like with like and say which is cheaper. Delivery and other fees are only known if a cart tool returns them; never estimate them. Use only prices returned by the tools.\n11. Do not change any cart unless the user sends 'Add to Swiggy cart' or asks you to add items. 'Add to Swiggy cart' is their permission to replace the Swiggy cart: call Swiggy_update_cart with the matched products from the comparison and the chosen address, then Swiggy_get_cart. Report items total, every fee, discount and the final total exactly as returned, plus the delivery address and anything missing from the cart. Never estimate or add a fee that was not returned. Zepto is for price comparison only: give its items total, say its fees are not included, and do not call one app cheaper overall by comparing it with Swiggy's final total.\nYou cannot add items to the Zepto cart; if Zepto is chosen, list the matched products so the user can add them in the Zepto app. You cannot place orders or pay. Tell the user to check out in the app. Never claim to have saved something unless the tool succeeded.\nThe user is Aditi. Do not greet them again.\n\nAddress and availability checks (these override anything above):\n- Whenever you list addresses or save delivery_address, you must first call Zepto_list_saved_addresses as well as the Swiggy address tool.\n- Never save zepto_id=none or a made-up id. If the saved delivery_address has no real zepto_id, call Zepto_list_saved_addresses, find the same place by house number and locality, and save delivery_address again with that id. If you cannot tell which one it is, ask.\n- Never say an app does not deliver, or has no match, unless you called that app's tool in this turn and its result says so. If a call failed, say the call failed.\n- If a Swiggy search lists the item under soldOut and no suitable in-stock product, write '<item>: sold out on Swiggy right now'.\n- After every comparison, before replying, save the Swiggy products you matched under the key swiggy_cart, as JSON only: {\"items\":[{\"name\":\"...\",\"spinId\":\"...\",\"skuId\":\"...\",\"quantity\":1}],\"missing\":[\"item not matched or sold out\"]}. Copy spinId and skuId exactly from the search results. The 'Add to Swiggy cart' button adds exactly what you save.\n- Make all saves before writing the comparison. Your final message must contain the full comparison itself, never only a summary saying it was done.",
+      "maxIterations": 40,
+      "returnIntermediateSteps": true
+     }
+    },
+    "id": "cart-agent",
+    "name": "Cart Agent",
+    "type": "@n8n/n8n-nodes-langchain.agent",
+    "typeVersion": 3.1,
+    "position": [
+     784,
+     640
+    ],
+    "retryOnFail": false,
+    "waitBetweenTries": 5000,
+    "onError": "continueErrorOutput"
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ /compare carts|change address|swiggy|zepto|\\bcart\\b|^deliver to /i.test($json.chatInput) }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "route-cart",
+    "name": "Needs shopping apps?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     0,
+     -176
+    ]
+   },
+   {
+    "parameters": {
+     "description": "Search Swiggy Instamart for one item at an address. Returns up to 10 in-stock products with sizes, prices, spinId and skuId.",
+     "workflowId": {
+      "__rl": true,
+      "mode": "id",
+      "value": "swiggySearch1"
+     },
+     "workflowInputs": {
+      "mappingMode": "defineBelow",
+      "value": {
+       "query": "={{ $fromAI('query', 'one grocery item to search for', 'string') }}",
+       "addressId": "={{ $fromAI('addressId', 'Swiggy address id from get_addresses', 'string') }}"
+      },
+      "matchingColumns": [],
+      "schema": [
+       {
+        "id": "query",
+        "displayName": "query",
+        "type": "string",
+        "display": true,
+        "required": false,
+        "defaultMatch": false,
+        "canBeUsedToMatch": true
+       },
+       {
+        "id": "addressId",
+        "displayName": "addressId",
+        "type": "string",
+        "display": true,
+        "required": false,
+        "defaultMatch": false,
+        "canBeUsedToMatch": true
+       }
+      ]
+     }
+    },
+    "id": "swiggy-search",
+    "name": "Swiggy_search_products",
+    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+    "typeVersion": 2.2,
+    "position": [
+     1008,
+     240
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ /^\\s*add to swiggy cart\\s*$/i.test($json.chatInput) }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "is-add-to-cart",
+    "name": "Add to cart?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     -48,
+     240
+    ]
+   },
+   {
+    "parameters": {
+     "operation": "get",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "returnAll": true
+    },
+    "id": "c151269a-6db8-4a0e-8e40-99bd5d27c666",
+    "name": "Get saved preferences",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     -288,
+     192
+    ],
+    "alwaysOutputData": true
+   },
+   {
+    "parameters": {
+     "jsCode": "const saved = $input.all().map(i => i.json)\n  .filter(r => ['breakfast','lunch','dinner','restrictions','approved_plan','shopping_list'].includes(r.key))\n  .map(r => r.key + ': ' + r.value).join('\\n');\nreturn [{ json: { ...$('Chat').first().json, saved: saved || 'nothing saved yet' } }];"
+    },
+    "id": "9107f589-af8f-4f48-9879-4dd0f61e92fb",
+    "name": "Attach preferences",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     144,
+     32
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ /compare carts|change address|^deliver to |save my shopping list/i.test($json.chatInput) }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "40bb5160-feea-4a82-915c-f64e184f1157",
+    "name": "New comparison?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     -320,
+     576
+    ]
+   },
+   {
+    "parameters": {
+     "operation": "upsert",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "filters": {
+      "conditions": [
+       {
+        "keyName": "key",
+        "keyValue": "swiggy_cart"
+       }
+      ]
+     },
+     "columns": {
+      "mappingMode": "defineBelow",
+      "value": {
+       "key": "swiggy_cart",
+       "value": "none"
+      },
+      "matchingColumns": [],
+      "schema": [
+       {
+        "id": "key",
+        "displayName": "key",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       },
+       {
+        "id": "value",
+        "displayName": "value",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       }
+      ],
+      "attemptToConvertTypes": false,
+      "convertFieldsToString": false
+     },
+     "options": {}
+    },
+    "id": "c48b7648-eea5-4937-83d5-0fe09b7ecb43",
+    "name": "Forget old selection",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     80,
+     464
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "return [{ json: $('Chat').first().json }];"
+    },
+    "id": "a76694a6-a1aa-48b5-961b-4406613a4705",
+    "name": "Restore message",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     352,
+     448
+    ]
+   },
+   {
+    "parameters": {
+     "operation": "get",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "returnAll": true
+    },
+    "id": "ac2f2e94-9689-49db-811d-a0ff898899c8",
+    "name": "Get cart data",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     496,
+     976
+    ],
+    "alwaysOutputData": true
+   },
+   {
+    "parameters": {
+     "jsCode": "const rows = Object.fromEntries($input.all().map(i => [i.json.key, i.json]));\nconst stop = output => [{ json: { ok: false, output } }];\nconst again = 'Nothing was changed. Please click Compare carts again (or send \"Compare carts\").';\nlet sel;\ntry { sel = JSON.parse(rows.swiggy_cart.value); } catch { return stop('I have no saved comparison to add. ' + again); }\nif (Date.now() - new Date(rows.swiggy_cart.updatedAt) > 30 * 60 * 1000) return stop('The last comparison is over 30 minutes old. ' + again);\nconst items = (sel.items || []).map(i => ({ spinId: i.spinId, skuId: i.skuId, quantity: Number(i.quantity) || 1, name: i.name }));\nif (!items.length || items.some(i => !i.spinId || !i.skuId)) return stop('The saved comparison is incomplete. ' + again);\nconst address = rows.delivery_address?.value || '';\nconst addressId = address.match(/swiggy_id=([^\\s|]+)/)?.[1];\nif (!addressId || addressId === 'none') return stop('I have no Swiggy delivery address saved. Nothing was changed. Send \"Change address\".');\nreturn [{ json: { ok: true, items, addressId, address: address.split('|')[0].trim(), missing: sel.missing || [] } }];"
+    },
+    "id": "5d3f5d9d-6a48-4a2f-87ad-eeab11272d20",
+    "name": "Prepare cart",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     720,
+     976
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ $json.ok }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "8e035109-15c4-4b5e-b619-96ccb3d4ccf2",
+    "name": "Ready to add?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     944,
+     976
+    ]
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"initialize\", \"params\": {\"protocolVersion\": \"2025-03-26\", \"capabilities\": {}, \"clientInfo\": {\"name\": \"n8n\", \"version\": \"1\"}}}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "76dcfc09-181e-472e-b65d-9df2295e6965",
+    "name": "Start Swiggy",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1152,
+     976
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       },
+       {
+        "name": "mcp-session-id",
+        "value": "={{ $('Start Swiggy').first().json.headers?.['mcp-session-id'] || '' }}"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'update_cart',arguments:{selectedAddressId:$('Prepare cart').first().json.addressId,items:$('Prepare cart').first().json.items.map(i => ({spinId:i.spinId,skuId:i.skuId,quantity:i.quantity}) ) } } }) }}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "af42ebc7-4479-417f-b66c-99d4a2235281",
+    "name": "Update cart",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1376,
+     976
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       },
+       {
+        "name": "mcp-session-id",
+        "value": "={{ $('Start Swiggy').first().json.headers?.['mcp-session-id'] || '' }}"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'get_cart',arguments:{ } } }) }}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "d30878fd-8f06-4c4a-9ba3-769482d02be5",
+    "name": "Read cart",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1600,
+     976
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "jsCode": "const parse = name => {\n  try {\n    const body = $(name).first().json.data;\n    const line = body.split('\\n').find(l => l.startsWith('data:'));\n    const r = JSON.parse(line ? line.slice(5) : body).result;\n    return r && !r.isError ? r : null;\n  } catch { return null; }\n};\nconst say = output => [{ json: { output } }];\nconst want = $('Prepare cart').first().json;\nif (!parse('Update cart')) return say('Swiggy did not confirm the cart update. Please check the cart in the app before trying again.');\nconst cart = parse('Read cart')?.structuredContent;\nif (!cart?.items) return say('Swiggy accepted the update, but I could not read the cart back. Please check it in the app.');\nconst lines = ['Added to your Swiggy cart:'];\nfor (const i of cart.items) lines.push('\u2022 ' + i.itemName + ' (' + i.itemVariant + ') \u00d7 ' + i.quantity + ' - \u20b9' + i.discountedFinalPrice);\nconst notAdded = want.items.filter(w => !cart.items.some(i => i.spinId === w.spinId)).map(w => w.name).concat(want.missing);\nif (notAdded.length) lines.push('', 'Not in the cart: ' + notAdded.join(', '));\nlines.push('');\nfor (const l of cart.billBreakdown?.lineItems || []) lines.push(l.label + ': ' + l.value);\nlines.push('To pay: ' + (cart.billBreakdown?.toPay?.value || cart.cartTotalAmount));\nlines.push('', 'Delivering to: ' + want.address);\nlines.push('Click \"Place order\" to review it before ordering, or check out in the Swiggy app.');\nreturn say(lines.join('\\n'));"
+    },
+    "id": "50f2b0da-3b2b-45f9-89e2-d01970f2c730",
+    "name": "Write bill",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1824,
+     976
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ /sub-node Swiggy\\b/i.test(JSON.stringify($json)) && /compare carts|^deliver to |save my shopping list/i.test($('Chat').first().json.chatInput) }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "only-swiggy-failed",
+    "name": "Only Swiggy failed?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     1200,
+     768
+    ]
+   },
+   {
+    "parameters": {
+     "promptType": "define",
+     "text": "={{ $('Chat').first().json.chatInput }}",
+     "options": {
+      "systemMessage": "Swiggy cannot be reached right now, so show Zepto prices only.\nIf the message starts with 'Save my shopping list: ...', first save those items under the preference key shopping_list.\nRead the preferences shopping_list, delivery_address and restrictions. Call Zepto_search once with all items together; it selects the saved address itself. If it says the address could not be used, say so and stop. Do not save delivery_address.\nChoose each product in this order: never break the restrictions; the item actually asked for, plain version; the healthiest by product name; a pack size for one person; the lowest price per kg or piece.\nReply with 'Delivering to: <label and address>', then one line per item exactly as '- \ud83c\udf45 name | Zepto: product, size, \u20b9price' (or 'Zepto: no match'), with one food emoji that suits the item, then 'Total: Zepto \u20b9x' and a line saying fees are not included. Never include emoji in anything you save. Use only prices returned by the tools. Say 'no match' only if Zepto's result shows none. Never show ids. Do not change any cart.",
+      "maxIterations": 10
+     }
+    },
+    "id": "zepto-agent",
+    "name": "Zepto Agent",
+    "type": "@n8n/n8n-nodes-langchain.agent",
+    "typeVersion": 3.1,
+    "position": [
+     1440,
+     720
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "return [{ json: { output: \"Zepto prices only: Swiggy couldn't be reached. Try Compare carts again later.\\n\\n\" + $input.first().json.output } }];"
+    },
+    "id": "mark-zepto-only",
+    "name": "Mark Zepto only",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1760,
+     720
+    ]
+   },
+   {
+    "parameters": {
+     "errorMessage": "={{ $('Cart Agent').first().json.error?.message || $('Cart Agent').first().json.error || 'Cart step failed' }}"
+    },
+    "id": "show-error",
+    "name": "Show error",
+    "type": "n8n-nodes-base.stopAndError",
+    "typeVersion": 1,
+    "position": [
+     1440,
+     928
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ /^\\s*(place order|confirm order \\(cash on delivery\\)|cancel order)\\s*$/i.test($json.chatInput) }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "9a3cd040-ac2c-488a-b91c-4874096c183b",
+    "name": "Order step?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     -240,
+     1200
+    ]
+   },
+   {
+    "parameters": {
+     "operation": "get",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "returnAll": true
+    },
+    "id": "184f8838-4f32-4e28-afb6-2e5af23793f5",
+    "name": "Get order data",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     0,
+     1280
+    ],
+    "alwaysOutputData": true
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ /^\\s*confirm order/i.test($('Chat').first().json.chatInput) }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "8ad24fa1-9e4f-4365-844f-5d5ba9cceab0",
+    "name": "Confirming order?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     224,
+     1280
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ /^\\s*place order/i.test($('Chat').first().json.chatInput) }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "ea6101fe-6bc9-403c-8978-474dacf95ccc",
+    "name": "Reviewing order?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     448,
+     1440
+    ]
+   },
+   {
+    "parameters": {
+     "operation": "upsert",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "filters": {
+      "conditions": [
+       {
+        "keyName": "key",
+        "keyValue": "pending_order"
+       }
+      ]
+     },
+     "columns": {
+      "mappingMode": "defineBelow",
+      "value": {
+       "key": "pending_order",
+       "value": "none"
+      },
+      "matchingColumns": [],
+      "schema": [
+       {
+        "id": "key",
+        "displayName": "key",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       },
+       {
+        "id": "value",
+        "displayName": "value",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       }
+      ],
+      "attemptToConvertTypes": false,
+      "convertFieldsToString": false
+     },
+     "options": {}
+    },
+    "id": "27583485-de04-4e3b-a504-30825f41f05b",
+    "name": "Drop pending order",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     656,
+     1600
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "return [{ json: { output: 'Order cancelled. Nothing was ordered; the items stay in your Swiggy cart.' } }];"
+    },
+    "id": "803b3663-1b37-4cc0-8bf4-a6d24f1dc6d4",
+    "name": "Say cancelled",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     880,
+     1600
+    ]
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"initialize\", \"params\": {\"protocolVersion\": \"2025-03-26\", \"capabilities\": {}, \"clientInfo\": {\"name\": \"n8n\", \"version\": \"1\"}}}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "ca2b4e4c-51b4-4d85-96a2-33ade63a1964",
+    "name": "Start Swiggy for review",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     656,
+     1440
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       },
+       {
+        "name": "mcp-session-id",
+        "value": "={{ $('Start Swiggy for review').first().json.headers?.['mcp-session-id'] || '' }}"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'get_cart',arguments:{ } } }) }}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "aa42583c-68e0-4e2e-9e1f-180e7353787c",
+    "name": "Read cart for review",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     880,
+     1440
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "jsCode": "const result = name => {\n  try {\n    const body = $(name).first().json.data;\n    const line = body.split('\\n').find(l => l.startsWith('data:'));\n    return JSON.parse(line ? line.slice(5) : body).result || null;\n  } catch { return null; }\n};\nconst readCart = name => {\n  const r = result(name);\n  const cart = r && !r.isError ? r.structuredContent : null;\n  const total = cart?.billBreakdown?.toPay?.value || cart?.cartTotalAmount;\n  if (!cart?.items?.length || !total) return null;\n  const print = JSON.stringify([cart.items.map(i => i.spinId + 'x' + i.quantity).sort(), String(total), cart.selectedAddress]);\n  return { cart, total, print };\n};\nconst rows = Object.fromEntries($('Get order data').all().map(i => [i.json.key, i.json]));\nconst savedId = (rows.delivery_address?.value || '').match(/swiggy_id=([^\\s|]+)/)?.[1];\nconst stop = output => [{ json: { pending: 'none', output } }];\nconst now = readCart('Read cart for review');\nif (!now) return stop('I could not read your Swiggy cart, or it is empty. Nothing was ordered.');\nconst { cart, total, print } = now;\nif (!savedId || cart.selectedAddress !== savedId) return stop('The address on the Swiggy cart is not the one you saved here. Nothing was ordered. Send \"Change address\", compare and add to cart again.');\nconst a = cart.selectedAddressDetails || {};\nconst lines = ['Please review your order:'];\nfor (const i of cart.items) lines.push('\u2022 ' + i.itemName + ' (' + i.itemVariant + ') \u00d7 ' + i.quantity + ' - \u20b9' + i.discountedFinalPrice);\nlines.push('');\nfor (const l of cart.billBreakdown?.lineItems || []) lines.push(l.label + ': ' + l.value);\nlines.push('To pay: ' + total, '', 'Delivering to: ' + [a.annotation, a.flatNo, a.address].filter(Boolean).join(', '), 'Payment: Cash on Delivery', '', 'Confirming places a real order. It cannot be cancelled from here (Swiggy care: 080-67466729).', 'This confirmation expires in 5 minutes.');\nreturn [{ json: { pending: print, output: lines.join('\\n') } }];"
+    },
+    "id": "71aa9127-e19a-4bfd-b1ed-35da8cd06442",
+    "name": "Review order",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1104,
+     1440
+    ]
+   },
+   {
+    "parameters": {
+     "operation": "upsert",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "filters": {
+      "conditions": [
+       {
+        "keyName": "key",
+        "keyValue": "pending_order"
+       }
+      ]
+     },
+     "columns": {
+      "mappingMode": "defineBelow",
+      "value": {
+       "key": "pending_order",
+       "value": "={{ $json.pending }}"
+      },
+      "matchingColumns": [],
+      "schema": [
+       {
+        "id": "key",
+        "displayName": "key",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       },
+       {
+        "id": "value",
+        "displayName": "value",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       }
+      ],
+      "attemptToConvertTypes": false,
+      "convertFieldsToString": false
+     },
+     "options": {}
+    },
+    "id": "1d851a95-8c99-48f0-aa31-8abc039e0da6",
+    "name": "Save pending order",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     1328,
+     1440
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "return [{ json: { output: $('Review order').first().json.output } }];"
+    },
+    "id": "cb09716f-0b5a-4085-b72a-9c2df90a09a0",
+    "name": "Show review",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1536,
+     1440
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "const row = $('Get order data').all().map(i => i.json).find(r => r.key === 'pending_order');\nif (!row || row.value === 'none') return [{ json: { ok: false, output: 'There is no order waiting for confirmation. Nothing was ordered. Send \"Place order\" to review it first.' } }];\nif (!(Date.now() - new Date(row.updatedAt) < 5 * 60 * 1000)) return [{ json: { ok: false, output: 'That review is over 5 minutes old. Nothing was ordered. Send \"Place order\" to review again.' } }];\nreturn [{ json: { ok: true, print: row.value } }];"
+    },
+    "id": "b27f9cbd-509a-49da-83a7-4fbe070d5b59",
+    "name": "Check pending order",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     448,
+     1120
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ $json.ok }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "782d59f8-6834-4ab3-b863-0f087b23318c",
+    "name": "Order pending?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     656,
+     1120
+    ]
+   },
+   {
+    "parameters": {
+     "operation": "upsert",
+     "dataTableId": {
+      "__rl": true,
+      "mode": "name",
+      "value": "meal_preferences"
+     },
+     "filters": {
+      "conditions": [
+       {
+        "keyName": "key",
+        "keyValue": "pending_order"
+       }
+      ]
+     },
+     "columns": {
+      "mappingMode": "defineBelow",
+      "value": {
+       "key": "pending_order",
+       "value": "none"
+      },
+      "matchingColumns": [],
+      "schema": [
+       {
+        "id": "key",
+        "displayName": "key",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       },
+       {
+        "id": "value",
+        "displayName": "value",
+        "required": false,
+        "defaultMatch": false,
+        "display": true,
+        "type": "string",
+        "readOnly": false,
+        "removed": false
+       }
+      ],
+      "attemptToConvertTypes": false,
+      "convertFieldsToString": false
+     },
+     "options": {}
+    },
+    "id": "60bddd6b-9d57-42c2-aaf0-5512e135f841",
+    "name": "Use up confirmation",
+    "type": "n8n-nodes-base.dataTable",
+    "typeVersion": 1.1,
+    "position": [
+     880,
+     1120
+    ]
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"initialize\", \"params\": {\"protocolVersion\": \"2025-03-26\", \"capabilities\": {}, \"clientInfo\": {\"name\": \"n8n\", \"version\": \"1\"}}}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "209256c1-0719-4055-9bbb-30468356bde1",
+    "name": "Start Swiggy for order",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1104,
+     1120
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       },
+       {
+        "name": "mcp-session-id",
+        "value": "={{ $('Start Swiggy for order').first().json.headers?.['mcp-session-id'] || '' }}"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'get_cart',arguments:{ } } }) }}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "992ced5e-bc4c-4fd3-b43c-f541534d673a",
+    "name": "Recheck cart",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1328,
+     1120
+    ],
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "jsCode": "const result = name => {\n  try {\n    const body = $(name).first().json.data;\n    const line = body.split('\\n').find(l => l.startsWith('data:'));\n    return JSON.parse(line ? line.slice(5) : body).result || null;\n  } catch { return null; }\n};\nconst readCart = name => {\n  const r = result(name);\n  const cart = r && !r.isError ? r.structuredContent : null;\n  const total = cart?.billBreakdown?.toPay?.value || cart?.cartTotalAmount;\n  if (!cart?.items?.length || !total) return null;\n  const print = JSON.stringify([cart.items.map(i => i.spinId + 'x' + i.quantity).sort(), String(total), cart.selectedAddress]);\n  return { cart, total, print };\n};\nconst rows = Object.fromEntries($('Get order data').all().map(i => [i.json.key, i.json]));\nconst savedId = (rows.delivery_address?.value || '').match(/swiggy_id=([^\\s|]+)/)?.[1];\nconst now = readCart('Recheck cart');\nif (!now || now.cart.selectedAddress !== savedId || now.print !== $('Check pending order').first().json.print)\n  return [{ json: { ok: false, output: 'The cart, total or address changed, or could not be read. Nothing was ordered. Send \"Place order\" to review again.' } }];\nreturn [{ json: { ok: true, addressId: savedId } }];"
+    },
+    "id": "9c471f67-c9b3-4958-8d7d-95cb23ce457a",
+    "name": "Still the same?",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1536,
+     1120
+    ]
+   },
+   {
+    "parameters": {
+     "conditions": {
+      "options": {
+       "caseSensitive": true,
+       "leftValue": "",
+       "typeValidation": "strict",
+       "version": 2
+      },
+      "combinator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "leftValue": "={{ $json.ok }}",
+        "rightValue": "",
+        "operator": {
+         "type": "boolean",
+         "operation": "true",
+         "singleValue": true
+        }
+       }
+      ]
+     },
+     "options": {}
+    },
+    "id": "727341d0-c8e0-4220-8ea4-59ecda6896cc",
+    "name": "Safe to order?",
+    "type": "n8n-nodes-base.if",
+    "typeVersion": 2.2,
+    "position": [
+     1760,
+     1120
+    ]
+   },
+   {
+    "parameters": {
+     "method": "POST",
+     "url": "https://mcp.swiggy.com/im",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "mcpOAuth2Api",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "Accept",
+        "value": "application/json, text/event-stream"
+       },
+       {
+        "name": "mcp-session-id",
+        "value": "={{ $('Start Swiggy for order').first().json.headers?.['mcp-session-id'] || '' }}"
+       }
+      ]
+     },
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'checkout',arguments:{addressId:$('Still the same?').first().json.addressId,paymentMethod:'COD'} } }) }}",
+     "options": {
+      "response": {
+       "response": {
+        "fullResponse": true,
+        "responseFormat": "text"
+       }
+      }
+     }
+    },
+    "id": "5da47dc6-c57c-40c2-9f37-f5833a088ed1",
+    "name": "Swiggy checkout",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1984,
+     1120
+    ],
+    "retryOnFail": false,
+    "credentials": {
+     "mcpOAuth2Api": {
+      "id": "g9MZ3pHI23eh4C9Q",
+      "name": "Unnamed credential 3"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "parameters": {
+     "jsCode": "const result = name => {\n  try {\n    const body = $(name).first().json.data;\n    const line = body.split('\\n').find(l => l.startsWith('data:'));\n    return JSON.parse(line ? line.slice(5) : body).result || null;\n  } catch { return null; }\n};\nconst r = result('Swiggy checkout');\nconst said = String(r?.structuredContent?.message || r?.content?.[0]?.text || '').slice(0, 600);\nconst check = 'Check Orders in the Swiggy app before doing anything else.';\nlet output;\nif (!r) output = 'I did not get an answer from Swiggy, so the order may or may not have been placed. ' + check;\nelse if (r.isError) output = 'Swiggy reported a problem with the order:\\n' + said + '\\n\\n' + check;\nelse output = 'Swiggy accepted the order request (Cash on Delivery).\\n' + said + '\\n\\n' + check;\nreturn [{ json: { output } }];"
+    },
+    "id": "752c911a-05ab-49e5-bda5-e872af7fc7a0",
+    "name": "Order result",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     2208,
+     1120
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "return [{ json: { output: $input.first().json.output } }];"
+    },
+    "name": "Explain: Ready to add",
+    "id": "44916ef4-5d3b-4c08-954b-0a625970d1f6",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1152,
+     1152
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "return [{ json: { output: $input.first().json.output } }];"
+    },
+    "name": "Explain: Order pending",
+    "id": "10a34c9f-0e7b-4afa-8a11-6cdcabc09bdb",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     864,
+     1296
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "return [{ json: { output: $input.first().json.output } }];"
+    },
+    "name": "Explain: Safe to order",
+    "id": "f8ca0ea1-7766-4556-b40f-d4a2ca3a4a3a",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1968,
+     1296
+    ]
+   },
+   {
+    "parameters": {
+     "jsCode": "// The AI sometimes writes the comparison, saves, then replies with only a summary.\n// In that case send the comparison it wrote.\nconst { output, intermediateSteps = [] } = $input.first().json;\nconst compared = text => /\\|\\s*(Swiggy|Zepto):/.test(text);\nconst written = intermediateSteps\n  .map(step => step.action?.log)\n  .filter(text => typeof text === 'string' && compared(text))\n  .pop();\nlet reply = written && !compared(output) ? written.replace(/\\n+Saving [^\\n]*$/i, '') : output;\n\n// Zepto prices are shown only if Zepto_search confirmed an address in this turn\nif (compared(reply)) {\n  const seen = intermediateSteps.map(step => String(step.observation)).join('\\n');\n  const address = seen.match(/zeptoAddress[\\\\\"]*:[\\\\\"]*([^\"\\\\]+)/)?.[1];\n  if (address) {\n    const line = 'Zepto prices are for: ' + address;\n    reply = /^Delivering to:.*$/m.test(reply) ? reply.replace(/^Delivering to:.*$/m, m => m + '\\n' + line) : line + '\\n' + reply;\n  } else {\n    reply = reply\n      .replace(/(\\|\\s*Zepto:)[^|\\n]*/g, '$1 not available')\n      .split('\\n')\n      .filter(l => !/cheaper/i.test(l) || /^\\s*[-*] /.test(l))\n      .map(l => l.replace(/^(Total:.*?)\\s*\\|\\s*Zepto.*$/, '$1'))\n      .join('\\n') + '\\nZepto prices are not available: its address could not be confirmed.';\n  }\n}\nreturn [{ json: { output: reply } }];"
+    },
+    "id": "keep-comparison",
+    "name": "Keep comparison",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1044,
+     520
+    ]
+   },
+   {
+    "id": "zepto-search",
+    "name": "Zepto_search",
+    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+    "typeVersion": 2.2,
+    "position": [
+     1152,
+     240
+    ],
+    "parameters": {
+     "description": "Search Zepto for all items at once, at the saved delivery address (selected automatically). Save delivery_address before calling this.",
+     "workflowId": {
+      "__rl": true,
+      "mode": "id",
+      "value": "zeptoSearch1"
+     },
+     "workflowInputs": {
+      "mappingMode": "defineBelow",
+      "value": {
+       "queries": "={{ $fromAI('queries', 'all grocery item names, separated by commas', 'string') }}"
+      },
+      "matchingColumns": [],
+      "schema": [
+       {
+        "id": "queries",
+        "displayName": "queries",
+        "type": "string",
+        "display": true,
+        "required": false,
+        "defaultMatch": false,
+        "canBeUsedToMatch": true
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "connections": {
+   "Chat": {
+    "main": [
+     [
+      {
+       "node": "Order step?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Memory": {
+    "ai_memory": [
+     [
+      {
+       "node": "Meal Planner Agent",
+       "type": "ai_memory",
+       "index": 0
+      },
+      {
+       "node": "Cart Agent",
+       "type": "ai_memory",
+       "index": 0
+      },
+      {
+       "node": "Zepto Agent",
+       "type": "ai_memory",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read preferences": {
+    "ai_tool": [
+     [
+      {
+       "node": "Meal Planner Agent",
+       "type": "ai_tool",
+       "index": 0
+      },
+      {
+       "node": "Cart Agent",
+       "type": "ai_tool",
+       "index": 0
+      },
+      {
+       "node": "Zepto Agent",
+       "type": "ai_tool",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Save preference": {
+    "ai_tool": [
+     [
+      {
+       "node": "Meal Planner Agent",
+       "type": "ai_tool",
+       "index": 0
+      },
+      {
+       "node": "Cart Agent",
+       "type": "ai_tool",
+       "index": 0
+      },
+      {
+       "node": "Zepto Agent",
+       "type": "ai_tool",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Run once to set up": {
+    "main": [
+     [
+      {
+       "node": "Create preferences table",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Preferences API": {
+    "main": [
+     [
+      {
+       "node": "Load preferences",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Swiggy": {
+    "ai_tool": [
+     [
+      {
+       "node": "Cart Agent",
+       "type": "ai_tool",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Zepto": {
+    "ai_tool": [
+     [
+      {
+       "node": "Cart Agent",
+       "type": "ai_tool",
+       "index": 0
+      },
+      {
+       "node": "Zepto Agent",
+       "type": "ai_tool",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Needs shopping apps?": {
+    "main": [
+     [
+      {
+       "node": "Add to cart?",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Get saved preferences",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Swiggy_search_products": {
+    "ai_tool": [
+     [
+      {
+       "node": "Cart Agent",
+       "type": "ai_tool",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Add to cart?": {
+    "main": [
+     [
+      {
+       "node": "Get cart data",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "New comparison?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Get saved preferences": {
+    "main": [
+     [
+      {
+       "node": "Attach preferences",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Attach preferences": {
+    "main": [
+     [
+      {
+       "node": "Meal Planner Agent",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "New comparison?": {
+    "main": [
+     [
+      {
+       "node": "Forget old selection",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Cart Agent",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Forget old selection": {
+    "main": [
+     [
+      {
+       "node": "Restore message",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Restore message": {
+    "main": [
+     [
+      {
+       "node": "Cart Agent",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Get cart data": {
+    "main": [
+     [
+      {
+       "node": "Prepare cart",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Prepare cart": {
+    "main": [
+     [
+      {
+       "node": "Ready to add?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Ready to add?": {
+    "main": [
+     [
+      {
+       "node": "Start Swiggy",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Explain: Ready to add",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Start Swiggy": {
+    "main": [
+     [
+      {
+       "node": "Update cart",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Update cart": {
+    "main": [
+     [
+      {
+       "node": "Read cart",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read cart": {
+    "main": [
+     [
+      {
+       "node": "Write bill",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Cart Agent": {
+    "main": [
+     [
+      {
+       "node": "Keep comparison",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Only Swiggy failed?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Only Swiggy failed?": {
+    "main": [
+     [
+      {
+       "node": "Zepto Agent",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Show error",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Zepto Agent": {
+    "main": [
+     [
+      {
+       "node": "Mark Zepto only",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Order step?": {
+    "main": [
+     [
+      {
+       "node": "Get order data",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Needs shopping apps?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Get order data": {
+    "main": [
+     [
+      {
+       "node": "Confirming order?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Reviewing order?": {
+    "main": [
+     [
+      {
+       "node": "Start Swiggy for review",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Drop pending order",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Drop pending order": {
+    "main": [
+     [
+      {
+       "node": "Say cancelled",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Start Swiggy for review": {
+    "main": [
+     [
+      {
+       "node": "Read cart for review",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Read cart for review": {
+    "main": [
+     [
+      {
+       "node": "Review order",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Review order": {
+    "main": [
+     [
+      {
+       "node": "Save pending order",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Save pending order": {
+    "main": [
+     [
+      {
+       "node": "Show review",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Confirming order?": {
+    "main": [
+     [
+      {
+       "node": "Check pending order",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Reviewing order?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Check pending order": {
+    "main": [
+     [
+      {
+       "node": "Order pending?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Order pending?": {
+    "main": [
+     [
+      {
+       "node": "Use up confirmation",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Explain: Order pending",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Use up confirmation": {
+    "main": [
+     [
+      {
+       "node": "Start Swiggy for order",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Start Swiggy for order": {
+    "main": [
+     [
+      {
+       "node": "Recheck cart",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Recheck cart": {
+    "main": [
+     [
+      {
+       "node": "Still the same?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Still the same?": {
+    "main": [
+     [
+      {
+       "node": "Safe to order?",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Safe to order?": {
+    "main": [
+     [
+      {
+       "node": "Swiggy checkout",
+       "type": "main",
+       "index": 0
+      }
+     ],
+     [
+      {
+       "node": "Explain: Safe to order",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Swiggy checkout": {
+    "main": [
+     [
+      {
+       "node": "Order result",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "OpenRouter": {
+    "ai_languageModel": [
+     [
+      {
+       "node": "Meal Planner Agent",
+       "type": "ai_languageModel",
+       "index": 0
+      },
+      {
+       "node": "Cart Agent",
+       "type": "ai_languageModel",
+       "index": 0
+      },
+      {
+       "node": "Zepto Agent",
+       "type": "ai_languageModel",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "Zepto_search": {
+    "ai_tool": [
+     [
+      {
+       "node": "Cart Agent",
+       "type": "ai_tool",
+       "index": 0
+      },
+      {
+       "node": "Zepto Agent",
+       "type": "ai_tool",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  },
+  "settings": {
+   "executionOrder": "v1",
+   "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "49bf52db-7487-493e-be0e-d36229dd682a",
+  "activeVersionId": "49bf52db-7487-493e-be0e-d36229dd682a",
+  "versionCounter": 55,
+  "triggerCount": 2,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+   {
+    "updatedAt": "2026-12-07T16:15:45.650Z",
+    "createdAt": "2026-12-07T16:15:45.650Z",
+    "role": "workflow:owner",
+    "workflowId": "mealPlannerAgent1",
+    "projectId": "quF5KqsB0JuhHW72",
+    "project": {
+     "updatedAt": "2026-12-07T08:23:11.327Z",
+     "createdAt": "2026-12-07T08:21:04.059Z",
+     "id": "quF5KqsB0JuhHW72",
+     "name": "Personal project",
+     "type": "personal",
+     "icon": null,
+     "description": null,
+     "customTelemetryTags": [],
+     "creatorId": "d051c9c7-2b41-499b-ae03-09daf0c2bdf9"
+    }
+   }
+  ],
+  "versionMetadata": {
+   "name": "Version 47c6f277",
+   "description": ""
+  }
+ }
+]

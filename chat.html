@@ -1,0 +1,431 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal Planner</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #23301f; min-height: 100vh;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22none%22%20stroke%3D%22%232f6b3a%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%22.13%22%3E%0A%3Cg%20transform%3D%22translate%2822%2024%29%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2224%22%20r%3D%2218%22/%3E%3Cpath%20d%3D%22M20%206v-6M20%208l-9-4M20%208l9-4%22/%3E%3C/g%3E%0A%3Cg%20transform%3D%22translate%28140%2018%29%20rotate%2835%2020%2030%29%22%3E%3Cpath%20d%3D%22M10%2014q10-8%2020%200L20%2066z%22/%3E%3Cpath%20d%3D%22M20%2010V0M16%2011L9%202M24%2011l7-9M15%2028h7M20%2042h5%22/%3E%3C/g%3E%0A%3Cg%20transform%3D%22translate%2878%20100%29%22%3E%3Cpath%20d%3D%22M0%2026q4-30%2046-26-2%2040-46%2026zM2%2026L34%208%22/%3E%3C/g%3E%0A%3Cg%20transform%3D%22translate%28168%20124%29%22%3E%3Cpath%20d%3D%22M0%2018h52q-2%2028-26%2028T0%2018zM14%208q-5-6%200-12M28%208q-5-6%200-12%22/%3E%3C/g%3E%0A%3Cg%20transform%3D%22translate%2824%20166%29%20rotate%28-20%2024%2018%29%22%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2218%22%20rx%3D%2222%22%20ry%3D%2216%22/%3E%3Cpath%20d%3D%22M2%2018h-4M46%2018h4M16%2012l2%202M30%2022l2%202%22/%3E%3C/g%3E%0A%3Cg%20transform%3D%22translate%28112%20186%29%22%3E%3Cpath%20d%3D%22M16%200q22%2024%200%2038Q-6%2024%2016%200zM16%2012v26%22/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(160deg, #fff6e5, #e8f5dd 55%, #ffe9dc) fixed; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px; color: #fff;
+    background: linear-gradient(120deg, #2f7d4a, #6aa84f 60%, #f08a3c); box-shadow: 0 3px 14px #0002; }
+  header span { font-size: 30px; background: #fff; border-radius: 50%; width: 48px; height: 48px; display: grid; place-items: center; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 0; font-size: 13px; opacity: .92; }
+  #log { max-width: 680px; margin: 0 auto; padding: 16px 16px 100px; }
+  .msg { white-space: pre-wrap; padding: 12px 16px; border-radius: 4px 18px 18px 18px; margin: 10px 0; width: fit-content; max-width: 88%;
+    background: #fff; border-left: 4px solid #f08a3c; box-shadow: 0 2px 10px #3d5a2a1f; animation: in .25s ease-out; scroll-margin: 90px; }
+  .me { background: linear-gradient(135deg, #3b8f55, #2f7d4a); color: #fff; border: 0; border-radius: 18px 4px 18px 18px; margin-left: auto; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .working { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+  label { padding: 4px 0; cursor: pointer; }
+  input[type=checkbox] { accent-color: #2f7d4a; width: 17px; height: 17px; vertical-align: -3px; }
+  .msg button { margin-top: 10px; }
+  button { font: inherit; font-weight: 600; padding: 9px 18px; margin: 0 8px 8px 0; border: 2px solid #2f7d4a; border-radius: 22px; background: #fff; color: #2f7d4a; cursor: pointer; transition: .15s; }
+  button:hover:enabled { background: #2f7d4a; color: #fff; transform: translateY(-1px); }
+  button:disabled { opacity: .45; cursor: default; }
+  form { position: fixed; bottom: 0; left: 0; right: 0; max-width: 680px; margin: auto; display: flex; gap: 8px; padding: 12px 16px; }
+  form input { flex: 1; min-width: 0; font: inherit; padding: 12px 18px; border: 2px solid #cfe3c2; border-radius: 26px; background: #fff; box-shadow: 0 4px 16px #0000001a; outline: none; }
+  form input:focus { border-color: #2f7d4a; }
+  form button { margin: 0; border-color: #f08a3c; background: #f08a3c; color: #fff; }
+  form button:hover:enabled { background: #d9722a; }
+  .rich { white-space: normal; width: 88%; }
+  .rich .line { white-space: pre-wrap; min-height: .6em; }
+  .card { border: 1px solid #dcead2; border-radius: 12px; margin: 8px 0; overflow: hidden; }
+  .head { background: #eef6e8; padding: 6px 12px; font-weight: 700; color: #2f7d4a; }
+  .head small { display: block; font-weight: 400; color: #5b6b55; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid #eef3ea; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row small { color: #6b7a66; }
+  .tile { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #fff3e6; display: grid; place-items: center; font-size: 20px; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; margin-top: 4px; }
+  .app { border: 1px solid #e3e9df; border-radius: 8px; padding: 4px 8px; font-size: 14px; }
+  .app b { display: block; font-size: 12px; color: #6b7a66; }
+  .cheap { border-color: #2f7d4a; background: #eef6e8; }
+  .total { font-weight: 700; background: #fff3e6; }
+  .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin: 8px 0; }
+  .msg .tab { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; margin: 0; padding: 8px 10px; text-align: left;
+    border: 2px solid #dcead2; border-radius: 12px; background: #eef6e8; color: #2f7d4a; font-size: 14px; }
+  .msg .tab:hover:enabled { background: #e2f0d8; color: #2f7d4a; }
+  .msg .tab.on { border-color: #2f7d4a; }
+  .tab small { font-weight: 400; color: #23301f; line-height: 1.35; }
+  .tab .count { font-size: 12px; }
+  .prices { display: grid; align-items: center; gap: 8px; }
+  .price { text-align: center; border: 1px solid transparent; border-radius: 8px; padding: 2px; }
+  .price small { display: block; font-size: 11px; }
+  .meals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .meals .card { margin: 8px 0 0; }
+  .meals .row { padding: 6px 10px; gap: 8px; }
+</style>
+<header><span>🥗</span><div><h1>Meal Planner</h1><p>Plan meals · build your list · compare prices</p></div></header>
+<div id="log"></div>
+<form id="form">
+  <input id="text" placeholder="Type a message" autocomplete="off">
+  <button>Send</button>
+</form>
+<script>
+  const URL_ = 'http://localhost:5678/webhook/meal-planner-chat/chat';
+  const session = crypto.randomUUID();
+  let busy = false;
+  let mode = 'start';
+  let last = '';
+  const CONFIRM = 'Confirm order (Cash on Delivery)';
+  let planShown = false; // the latest reply was a meal plan awaiting approval
+  const APPROVAL = /^(yes|yep|ok(ay)?|sure|confirm(ed)?|looks (good|great|fine)|good|perfect|done|go ahead)\b[\s\w]*[.!]*$/i;
+
+  function add(text, cls = '') {
+    const el = document.createElement('div');
+    el.className = 'msg ' + cls;
+    el.textContent = text.replace(/\*\*/g, '');
+    log.append(el);
+    el.scrollIntoView();
+    return el;
+  }
+
+  function options(labels) {
+    const row = document.createElement('div');
+    for (const label of labels) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => send(label);
+      row.append(b);
+    }
+    log.append(row);
+    row.scrollIntoView();
+  }
+
+  function make(tag, cls, ...children) {
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.append(...children); // strings are added as text, never as HTML
+    return el;
+  }
+
+  const EMOJI = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
+  const plain = text => text.replace(EMOJI, '').trim();
+  // "🍅 tomato" -> tile with the emoji, and the name
+  function split(text) {
+    const m = text.match(/^((?:\p{Extended_Pictographic}[\uFE0F\u200D]*)+)\s*(.*)$/u);
+    return m ? [m[1], m[2]] : ['🍽️', text];
+  }
+
+  const TITLES = { breakfast: '🌅 Breakfast', lunch: '☀️ Lunch', dinner: '🌙 Dinner', common: '🧂 Common groceries', other: '🛍️ Other' };
+  const sections = new Map(); // item name -> meal, from the latest grocery list
+
+  function card(title, note) {
+    const head = make('div', 'head', title);
+    if (note) head.append(make('small', '', note));
+    return make('div', 'card', head);
+  }
+
+  // The same item under two meals is listed once, under Common groceries
+  function merge(lines) {
+    const key = item => plain(item.split('|')[0]).toLowerCase().replace(/\(.*?\)/g, '').trim().replace(/(?<=o)es$|s$/, '');
+    const total = (a, b) => {
+      const [x, y] = [a, b].map(q => q.match(/^(\d+(?:\.\d+)?)\s*([a-z].*)?$/i));
+      const unit = m => (m[2] || '').toLowerCase().replace(/s$/, '');
+      if (!x || !y || unit(x) !== unit(y)) return [a, b].filter(Boolean).join(' + ');
+      const words = (x[2] || y[2] || '').replace(/^cup$/i, 'cups');
+      const gap = /\d\s/.test(a) ? ' ' : '';
+      return (+x[1] + +y[1]) + (words ? gap + words : '');
+    };
+    const groups = [{ items: [] }];
+    for (const line of lines) {
+      if (line.meal) groups.push({ head: line, items: [] });
+      else groups.at(-1).items.push(line.item);
+    }
+    const seen = new Map(), repeated = new Set();
+    for (const group of groups) {
+      group.items = group.items.filter(item => {
+        const [name, quantity = ''] = item.split('|').map(part => part.trim());
+        const first = seen.get(key(item));
+        if (!first) { seen.set(key(item), { name, quantity, group, item }); return true; }
+        first.quantity = total(first.quantity, quantity);
+        repeated.add(first);
+        return false;
+      });
+    }
+    if (repeated.size) {
+      let common = groups.find(g => g.head?.meal === 'common');
+      if (!common) groups.push(common = { head: { meal: 'common', note: '' }, items: [] });
+      for (const r of repeated) {
+        r.group.items.splice(r.group.items.indexOf(r.item), 1);
+        common.items.push(r.name + ' | ' + r.quantity);
+      }
+    }
+    return groups.flatMap(g => [...(g.head && g.items.length ? [g.head] : []), ...g.items.map(item => ({ item }))]);
+  }
+
+  // "Bread slices" makes the apps return cheese slices, so shop for "Bread"
+  const searchName = item => item.replace(/\bbread slices?\b/i, 'Bread');
+
+  // Grocery lines look like "- [ ] item | quantity", under "## Meal | dishes" headings
+  function checklist(lines) {
+    const box = make('div', 'msg rich', 'Tap a card and tick what you need to buy.', make('div', '', make('small', '', 'Salt, oil, ghee and everyday spices are left out.')));
+    sections.clear();
+    const tabs = make('div', 'tabs');
+    box.append(tabs);
+    let group = box, meal = 'other', tab = null;
+    for (const line of lines) {
+      if (line.meal) {
+        meal = line.meal;
+        const names = make('small', 'names', '');
+        const count = make('span', 'count', '');
+        const panel = card(TITLES[meal], meal === 'common' ? '' : line.note);
+        panel.hidden = true;
+        const button = tab = make('button', 'tab', TITLES[meal], names, count);
+        button.type = 'button';
+        button.onclick = () => {
+          const opening = panel.hidden;
+          box.querySelectorAll('.card').forEach(c => c.hidden = true);
+          tabs.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+          panel.hidden = !opening;
+          button.classList.toggle('on', opening);
+        };
+        panel.onchange = () => {
+          const ticked = panel.querySelectorAll('input:checked').length;
+          count.textContent = ticked ? ticked + ' selected ✓' : '';
+        };
+        group = panel;
+        tabs.append(button);
+        box.append(panel);
+        continue;
+      }
+      const [name, quantity] = line.item.split('|').map(part => part.trim());
+      const [emoji, title] = split(name);
+      sections.set(plain(searchName(title)).toLowerCase(), meal);
+      const tick = document.createElement('input');
+      tick.type = 'checkbox';
+      tick.value = searchName(plain(line.item));
+      const names = tab?.querySelector('.names');
+      if (names) names.textContent += (names.textContent ? ', ' : '') + plain(title);
+      group.append(make('label', 'row', tick, make('span', 'tile', emoji), make('span', 'grow', title), make('small', '', quantity || '')));
+    }
+    const compare = document.createElement('button');
+    compare.textContent = 'Compare carts';
+    compare.onclick = () => {
+      const picked = [...box.querySelectorAll('input:checked')].map(i => i.value);
+      if (picked.length) send('Save my shopping list: ' + picked.join('; ') + '\nThen compare carts.');
+    };
+    box.append(compare);
+    log.append(box);
+    box.scrollIntoView();
+  }
+
+  // One item of a comparison: "- 🍅 name | Swiggy: product, size, ₹price | Zepto: ..."
+  // Product names can contain "|", so the line is cut at the app names only
+  function comparison(text) {
+    const [head, ...rest] = text.replace('{item}', '').split(/\|\s*(?=(?:Swiggy|Zepto):)/);
+    const first = head.split('|')[0];
+    const mark = first.match(/\p{Extended_Pictographic}[️‍]*/u);
+    const emoji = mark ? mark[0] : '🛒';
+    const title = plain((mark && first.slice(0, mark.index).trim()) || first.replace(EMOJI, '').split(/\bno match\b|\bsold out\b/i)[0]);
+    const found = ['Zepto', 'Swiggy'].map(app => {
+      const offer = rest.find(part => part.startsWith(app + ':'));
+      // The AI sometimes writes "no match on Swiggy" instead of "Swiggy: no match"
+      const noted = head.match(new RegExp('(no match|sold out|call failed) on ' + app + '( \\(sold out\\))?', 'i'));
+      const detail = offer ? offer.slice(app.length + 1).trim() : noted ? (noted[2] ? 'sold out' : noted[1]) : '';
+      if (!detail) return null;
+      const price = detail.match(/₹\s*([\d,.]+)/);
+      const parts = detail.split(/,\s+/);
+      const size = price && parts.length > 2 ? parts.at(-2) : '';
+      const product = price ? parts.slice(0, size ? -2 : -1).join(', ') : '';
+      return { app, size, product, price: price ? parseFloat(price[1].replace(/,/g, '')) : null, status: price ? '' : detail };
+    }).filter(Boolean);
+    // Only call a price cheaper when both packs are the same size
+    const same = f => f.size.toLowerCase().replace(/\s/g, '');
+    const [a, b] = found;
+    const fair = found.length === 2 && a.price !== null && b.price !== null && a.price !== b.price && a.size && same(a) === same(b);
+    const box = card(emoji + ' ' + title);
+    for (const f of found) {
+      const info = make('div', 'grow', make('b', '', f.app), make('div', '', make('small', '', f.price === null ? f.status : [f.product, f.size].filter(Boolean).join(' · '))));
+      const cheap = fair && f.price === Math.min(a.price, b.price);
+      box.append(make('div', 'row', info, make('b', 'price' + (cheap ? ' cheap' : ''), f.price === null ? '—' : '₹' + f.price)));
+    }
+    return { key: title.toLowerCase(), box };
+  }
+
+  // Show a reply as cards and rows. Anything not recognised stays as plain text.
+  function render(bubble, text) {
+    bubble.textContent = '';
+    bubble.classList.add('rich');
+    const bill = text.startsWith('Added to your Swiggy cart:');
+    let box = null, compared = [], billing = false;
+    const flush = () => {
+      if (!compared.length) return;
+      const grouped = compared.some(c => sections.has(c.key));
+      for (const meal of grouped ? Object.keys(TITLES) : ['all']) {
+        const items = compared.filter(c => !grouped || (sections.get(c.key) || 'other') === meal);
+        if (!items.length) continue;
+        if (grouped) bubble.append(make('div', 'line', make('small', '', TITLES[meal])));
+        bubble.append(...items.map(c => c.box));
+      }
+      compared = [];
+    };
+    let meals = null; // set while reading the saved preferences
+    const open = title => { box = card(title); bubble.append(box); };
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      let m;
+      if ((m = line.match(/^[-*] (.*(?:\|\s*(?:Swiggy|Zepto):|(?:no match|sold out) on (?:Swiggy|Zepto)).*)$/))) { compared.push(comparison(m[1])); box = null; continue; }
+      if (!line && compared.length) continue;
+      flush();
+      if (/^(#+ )?Your preferences:?$/i.test(line)) { box = null; meals = make('div', 'meals'); bubble.append(meals); continue; }
+      if (meals && (m = line.match(/^[-*] (Breakfast|Lunch|Dinner|Restrictions):\s*(.+)$/i))) {
+        const key = m[1].toLowerCase();
+        if (key === 'restrictions') { bubble.append(make('div', 'card', make('div', 'row total', '🚫 Restrictions: ' + m[2]))); continue; }
+        const group = card(TITLES[key]);
+        for (const food of m[2].split(/\s*[;,]\s*/).filter(Boolean)) {
+          const [emoji, name] = split(food);
+          group.append(make('div', 'row', make('span', 'tile', emoji), make('span', 'grow', name)));
+        }
+        meals.append(group);
+        continue;
+      }
+      if (line) meals = null;
+      if ((m = line.match(/^(?:#+ )?(Day [12])\b:?$/))) open('📅 ' + m[1]);
+      else if (box && (m = line.match(/^[-*] (Breakfast|Lunch|Dinner):\s*(.+)$/))) {
+        const [emoji, dish] = split(m[2]);
+        box.append(make('div', 'row', make('span', 'tile', emoji), make('div', 'grow', make('small', '', m[1]), make('div', '', dish))));
+      }
+      else if (bill && line === 'Added to your Swiggy cart:') open('🛒 Added to your Swiggy cart');
+      else if (bill && box && (m = line.match(/^• (.+) - (₹.+)$/))) box.append(make('div', 'row', make('span', 'grow', m[1]), make('span', '', m[2])));
+      else if (bill && (m = line.match(/^([^:]+):\s*(.*₹.*|FREE)$/i))) {
+        if (!billing) { open('🧾 Bill'); billing = true; }
+        box.append(make('div', 'row' + (m[1] === 'To pay' ? ' total' : ''), make('span', 'grow', m[1]), make('span', '', m[2])));
+      }
+      else if (!bill && /^Delivering to:/.test(line)) { box = null; bubble.append(make('div', 'line', '📍 Delivering to your Home')); }
+      else if (/^Total:/.test(line)) { box = null; bubble.append(make('div', 'card', make('div', 'row total', line))); }
+      else { box = null; bubble.append(make('div', 'line', line)); }
+    }
+    flush();
+  }
+
+  // The page asks for the address itself, so every way the AI words the question is
+  // dropped. Anything else, such as a failed call, is kept.
+  function askOnce(text) {
+    const asking = /\b(choose|pick|select|specify|which|let me know|tell me|please (type|reply|share|provide|confirm))\b|following (options|addresses)/i;
+    const rest = text.split('\n').map(line => line.split(/(?<=[.:?!])\s+(?=[A-Z])/)
+      .filter(sentence => !asking.test(sentence)).join(' ')).filter(line => line.trim());
+    return ['Choose a delivery address:', ...rest].join('\n');
+  }
+
+  // False when the comparison has nothing to buy on Swiggy
+  function onSwiggy(answer) {
+    const total = answer.match(/Total:\s*Swiggy\s*₹\s*([\d,.]+)/i);
+    if (total) return parseFloat(total[1].replace(/,/g, '')) > 0;
+    const offers = answer.match(/Swiggy:[^|\n]*/gi);
+    return !offers || offers.some(offer => offer.includes('₹'));
+  }
+
+  // What to show while waiting, based on what was asked
+  function working(message) {
+    const steps = [
+      [/^place order$/i, '🧾 Getting your order summary…'],
+      [/^confirm order/i, '🛵 Sending your order to Swiggy…'],
+      [/^cancel order$/i, '✋ Cancelling…'],
+      [/^add to swiggy cart$/i, '🛒 Adding items to your Swiggy cart…'],
+      [/compare carts|^deliver to /i, '⚖️ Comparing grocery prices for you…'],
+      [/change address/i, '📍 Fetching your saved addresses…'],
+      [/^save my shopping list/i, '📝 Saving your shopping list…'],
+      [/^confirm plan$|grocer/i, '🧺 Putting together your grocery list…'],
+      [/^update preferences$/i, '📋 Getting your preferences ready…'],
+      [/^plan my meals$|suggest|change|something else|replace|swap/i, '🍳 Preparing delicious meal recommendations…'],
+    ];
+    if (planShown && APPROVAL.test(message)) return '🧺 Putting together your grocery list…';
+    const step = steps.find(([pattern]) => pattern.test(message));
+    if (step) return step[1];
+    return mode === 'update' ? '💾 Saving your preferences…' : '🥄 Working on your request…';
+  }
+
+  async function send(message) {
+    if (busy) return;
+    // "try again" repeats the last request, so it takes the same route as before
+    if (/^\s*(please )?(try( it| that)? again|retry)( please)?[\s.!]*$/i.test(message) && last) {
+      // The Swiggy cart only changes on a button click
+      if (last === 'Add to Swiggy cart') { add(message, 'me'); add('Click the button to try again.'); options([last]); return; }
+      // An order is never repeated
+      if (/order/i.test(last) && /^(place|confirm|cancel) order/i.test(last)) { add(message, 'me'); add('I never repeat an order step. Check Orders in the Swiggy app first.'); return; }
+      message = last;
+    }
+    last = message;
+    busy = true;
+    if (message === 'Update preferences') mode = 'update';
+    // Preference updating is over once I move on to planning or shopping
+    if (/^plan my meals$|^confirm plan$|grocer|shopping list|compare carts|swiggy|change address|^deliver to /i.test(message)) mode = 'plan';
+    log.querySelectorAll('button:not(.tab)').forEach(b => b.disabled = true);
+    add(message, 'me');
+    const reply = add(working(message), 'working');
+    try {
+      const res = await fetch(URL_, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sendMessage', sessionId: session, chatInput: message }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const answer = (data.output || data.message || 'No reply').replace(/\*\*/g, '');
+      let shown = answer;
+      // Only offer what makes sense for this reply
+      const hasPlan = /Day 1/i.test(answer);
+      const items = [...answer.matchAll(/^\s*[-*] \[ ?\] (.+)$/gm)].map(m => m[1].trim());
+      const addresses = [...answer.matchAll(/^\s*[-*] \(\s?\) (.+)$/gm)].map(m => m[1].trim());
+      // A plan or grocery list also means preference updating is over
+      if (hasPlan || items.length) mode = 'plan';
+      planShown = hasPlan;
+      // Order screens stay as plain text
+      const orderStep = /^(place|confirm|cancel) order/i.test(message) || answer.startsWith('Please review your order:');
+      const show = () => orderStep ? reply.textContent = shown : render(reply, shown);
+      if (orderStep || !(addresses.length || items.length)) show();
+      if (answer.startsWith('Please review your order:')) options([CONFIRM, 'Cancel order']);
+      else if (answer.startsWith('Added to your Swiggy cart:') && /To pay:/.test(answer)) options(['Place order']);
+      else if (/^(place|confirm|cancel) order/i.test(message)) {}
+      else if (addresses.length) {
+        shown = askOnce(answer.replace(/^\s*[-*] \(\s?\) .+$\n?/gm, '').trim());
+        show();
+        options(addresses.map(a => 'Deliver to ' + a));
+      }
+      else if (items.length) {
+        const lines = [];
+        const rest = [];
+        for (const line of answer.split('\n')) {
+          let m;
+          if ((m = line.match(/^\s*#+\s*(Breakfast|Lunch|Dinner|Common)\b[^|]*\|?\s*(.*)$/i))) lines.push({ meal: m[1].toLowerCase(), note: m[2].trim() });
+          else if ((m = line.match(/^\s*[-*] \[ ?\] (.+)$/))) lines.push({ item: m[1].trim() });
+          else rest.push(line);
+        }
+        shown = rest.join('\n').trim();
+        // The list itself is in the checklist, so don't leave an empty bubble behind
+        if (/[\p{L}\p{N}]/u.test(shown)) show(); else reply.remove();
+        checklist(merge(lines));
+      }
+      else if (message.endsWith('Then compare carts.') && !/₹/.test(answer)) {}
+      else if (message.startsWith('Save my shopping list') && !message.endsWith('Then compare carts.')) options(['Compare carts']);
+      else if (mode === 'update') {
+        options(['Plan my meals']);
+        // Saved (not still asking something), so later messages are not preference updates
+        if (message !== 'Update preferences' && !answer.trim().endsWith('?')) mode = 'plan';
+      }
+      else if (hasPlan) options(['Confirm plan']);
+      else if (message !== 'Add to Swiggy cart' && !answer.startsWith('Zepto prices only') && /₹/.test(answer) && /Swiggy/i.test(answer) && /Zepto/i.test(answer)) options(onSwiggy(answer) ? ['Add to Swiggy cart', 'Change address'] : ['Change address']);
+    } catch (e) {
+      reply.textContent = 'Something went wrong (' + e.message + '). Check that n8n is running and the workflow is published.';
+      if (/^confirm order/i.test(message)) reply.textContent = 'Something went wrong (' + e.message + '). The order may or may not have been placed. Check Orders in the Swiggy app before doing anything else.';
+      else options([message]);
+    }
+    reply.classList.remove('working');
+    busy = false;
+  }
+
+  form.onsubmit = e => {
+    e.preventDefault();
+    const value = text.value.trim();
+    if (value && !busy) { text.value = ''; send(value); }
+  };
+
+  function start() {
+    add('Hi Aditi! 👋\n\nWould you like to plan your meals, or update your preferences first?');
+    options(['Plan my meals', 'Update preferences']);
+  }
+  start();
+</script>
