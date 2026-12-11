@@ -45,9 +45,8 @@ Anything involving money runs as fixed steps rather than AI judgement. If Swiggy
 ## Files
 | File | Purpose |
 |---|---|
-| `product-spec.md` | Product spec: problem, use cases, workflow, metrics, risks |
 | `brief.md` | Running log of project decisions |
-| `Meal_Planner_Agent.docx` | Project write-up |
+| `Meal_Planner_Agent.docx` | Project write-up: problem, use cases, workflow, metrics, risks |
 | `chat.html` | Chat interface |
 | `workflow.json` | Main n8n workflow |
 | `workflow.swiggy-search.json`, `zepto-search.json` | Search sub-workflows |
@@ -61,4 +60,4 @@ Anything involving money runs as fixed steps rather than AI judgement. If Swiggy
 Credentials are not included in this repo and must be set up in your own n8n.
 
 ## Status
-Working end to end except for a live re-check of the Zepto address fix. Model time-to-first-token and answer accuracy are not yet measured. See `product-spec.md` for the open questions.
+Working end to end except for a live re-check of the Zepto address fix. Model time-to-first-token and answer accuracy are not yet measured.
