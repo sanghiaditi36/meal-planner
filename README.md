@@ -46,7 +46,7 @@ Anything involving money runs as fixed steps rather than AI judgement. If Swiggy
 | File | Purpose |
 |---|---|
 | `brief.md` | Running log of project decisions |
-| `Meal_Planner_Agent.docx` | Project write-up: problem, use cases, workflow, metrics, risks |
+| [`Meal_Planner_Agent.pdf`](Meal_Planner_Agent.pdf) | Project write-up: problem, use cases, workflow, metrics, risks |
 | `chat.html` | Chat interface |
 | `workflow.json` | Main n8n workflow |
 | `workflow.swiggy-search.json`, `zepto-search.json` | Search sub-workflows |
