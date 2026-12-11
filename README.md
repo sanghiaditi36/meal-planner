@@ -2,7 +2,7 @@
 
 A personal AI agent that takes you from "what should I eat?" to a ready Swiggy cart in one chat. It plans two days of meals, builds a grocery list for one person, compares prices on Swiggy Instamart and Zepto, fills the Swiggy cart, and, only after your explicit confirmation, places the order (Cash on Delivery).
 
-Built as a side project. It runs locally on n8n.
+It runs locally on n8n.
 
 ## Why
 Planning meals, working out groceries and comparing quick-commerce prices are three chores done in three places. Assuming about 30 minutes by hand versus about 5 minutes with this agent, that is roughly 25 minutes saved per round. These figures are an assumption, not yet measured.
