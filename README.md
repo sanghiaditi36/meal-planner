@@ -59,5 +59,3 @@ Anything involving money runs as fixed steps rather than AI judgement. If Swiggy
 
 Credentials are not included in this repo and must be set up in your own n8n.
 
-## Status
-Working end to end except for a live re-check of the Zepto address fix. Model time-to-first-token and answer accuracy are not yet measured.
